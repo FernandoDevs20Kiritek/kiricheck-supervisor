@@ -1,0 +1,21 @@
+@import url("https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap");
+@import "tailwindcss";
+
+:root {
+  --brand-primary: #2596be;
+  --brand-ink: #0b1b24;
+  --brand-mist: #e7f4f9;
+  --brand-warn: #f59e0b;
+  --brand-success: #16a34a;
+}
+
+body {
+  font-family: "Space Grotesk", system-ui, sans-serif;
+  color: var(--brand-ink);
+  background-color: #f8fbfd;
+}
+
+code,
+pre {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}

@@ -1,0 +1,444 @@
+<template>
+  <main class="min-h-screen bg-[radial-gradient(circle_at_top,_#dff2f8,_#f8fbfd_60%)] px-5 py-10">
+    <section class="mx-auto flex w-full max-w-md flex-col gap-6">
+      <header class="space-y-2 text-center">
+        <p class="text-[11px] uppercase tracking-[0.35em] text-slate-400">KiriCheck</p>
+        <h1 class="text-2xl font-semibold text-slate-900">
+          {{ currentTitle }}
+        </h1>
+        <p class="text-sm text-slate-600">
+          {{ currentSubtitle }}
+        </p>
+      </header>
+
+      <div class="space-y-4 rounded-3xl border border-slate-200 bg-white/80 p-5 shadow-xl shadow-slate-200/40 backdrop-blur">
+        <div v-if="step === steps.permissions" class="space-y-3">
+          <button
+            class="flex items-center justify-between rounded-2xl border border-slate-200 bg-white px-4 py-4 text-left text-sm font-semibold text-slate-700"
+            @click="requestCameraPermission"
+          >
+            <span>Permitir camara</span>
+            <span :class="cameraGranted ? 'text-emerald-600' : 'text-slate-400'">
+              {{ cameraGranted ? 'Concedido' : 'Pendiente' }}
+            </span>
+          </button>
+          <button
+            class="flex items-center justify-between rounded-2xl border border-slate-200 bg-white px-4 py-4 text-left text-sm font-semibold text-slate-700"
+            @click="requestGeoPermission"
+          >
+            <span>Permitir GPS</span>
+            <span :class="geoGranted ? 'text-emerald-600' : 'text-slate-400'">
+              {{ geoGranted ? 'Concedido' : 'Pendiente' }}
+            </span>
+          </button>
+          <button
+            class="w-full rounded-2xl bg-[#2596be] px-4 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+            :disabled="!cameraGranted || !geoGranted"
+            @click="goToAction"
+          >
+            Continuar
+          </button>
+        </div>
+
+        <div v-else-if="step === steps.action" class="space-y-3">
+          <button
+            class="w-full rounded-2xl border px-4 py-4 text-sm font-semibold"
+            :class="action === 'entrada' ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-slate-200 bg-white text-slate-700'"
+            @click="action = 'entrada'"
+          >
+            Entrada
+          </button>
+          <button
+            class="w-full rounded-2xl border px-4 py-4 text-sm font-semibold"
+            :class="action === 'salida' ? 'border-rose-200 bg-rose-50 text-rose-700' : 'border-slate-200 bg-white text-slate-700'"
+            @click="action = 'salida'"
+          >
+            Salida
+          </button>
+          <button
+            class="w-full rounded-2xl bg-[#2596be] px-4 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+            :disabled="!action"
+            @click="beginScan"
+          >
+            Continuar
+          </button>
+        </div>
+
+        <div v-else-if="step === steps.scan" class="space-y-3">
+          <div class="relative overflow-hidden rounded-2xl border border-slate-200 bg-slate-950/90">
+            <video ref="videoQr" class="h-56 w-full object-cover opacity-90" muted playsinline></video>
+            <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
+              <div class="h-36 w-36 rounded-2xl border-2 border-white/70"></div>
+            </div>
+            <div class="absolute inset-x-8 top-1/2 h-[2px] animate-pulse bg-[#2596be]"></div>
+          </div>
+          <textarea
+            v-model="qrPayload"
+            class="h-24 w-full resize-none rounded-2xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700"
+            placeholder="Pega aqui el contenido del QR en JSON"
+          ></textarea>
+          <p v-if="qrError" class="text-xs text-rose-500">{{ qrError }}</p>
+          <div class="flex gap-2">
+            <button
+              class="flex-1 rounded-2xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600"
+              @click="qrPayload = sampleQr"
+            >
+              Demo QR
+            </button>
+            <button
+              class="flex-1 rounded-2xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600"
+              @click="confirmQr"
+            >
+              Validar
+            </button>
+          </div>
+          <button
+            class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-600"
+            @click="backToAction"
+          >
+            Volver
+          </button>
+        </div>
+
+        <div v-else-if="step === steps.preview" class="space-y-3">
+          <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">
+            <p class="font-semibold text-slate-900">{{ collaborator?.name }}</p>
+            <p>ID: {{ collaborator?.id }}</p>
+            <p>{{ collaborator?.department }} · {{ collaborator?.role }}</p>
+            <p>Accion: {{ action }}</p>
+          </div>
+          <button
+            class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-600"
+            @click="rescan"
+          >
+            Volver a escanear
+          </button>
+          <button
+            class="w-full rounded-2xl bg-[#2596be] px-4 py-3 text-sm font-semibold text-white"
+            @click="continueToCapture"
+          >
+            Tomar foto
+          </button>
+        </div>
+
+        <div v-else-if="step === steps.capture" class="space-y-3">
+          <div class="relative overflow-hidden rounded-2xl border border-slate-200 bg-slate-900">
+            <video ref="videoSelfie" class="h-64 w-full object-cover" muted playsinline></video>
+            <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
+              <div class="h-40 w-28 rounded-full border-2 border-white/70"></div>
+            </div>
+            <div v-if="flash" class="absolute inset-0 bg-white/80"></div>
+          </div>
+          <div class="flex items-center justify-between text-sm text-slate-600">
+            <span>Cuenta regresiva: {{ isCountingDown ? countdown : 'lista' }}</span>
+            <button
+              class="rounded-full bg-[#2596be] px-4 py-2 text-xs font-semibold text-white"
+              @click="startCountdown"
+            >
+              Iniciar
+            </button>
+          </div>
+          <button
+            class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-600"
+            @click="backToPreview"
+          >
+            Volver
+          </button>
+        </div>
+
+        <div v-else-if="step === steps.processing" class="space-y-3 text-center">
+          <div class="mx-auto h-12 w-12 animate-spin rounded-full border-4 border-slate-200 border-t-[#2596be]"></div>
+          <p class="text-sm text-slate-600">Procesando registro...</p>
+        </div>
+
+        <div v-else-if="step === steps.success" class="space-y-3">
+          <div class="text-center text-sm font-semibold text-emerald-600">Registro exitoso</div>
+          <div class="rounded-2xl border border-slate-200 bg-white p-3">
+            <img v-if="selfieDataUrl" :src="selfieDataUrl" alt="Foto" class="h-28 w-full rounded-xl object-cover" />
+          </div>
+          <button
+            class="w-full rounded-2xl bg-[#2596be] px-4 py-3 text-sm font-semibold text-white"
+            @click="restart"
+          >
+            Registrar otro
+          </button>
+        </div>
+      </div>
+
+      <p class="text-center text-xs text-slate-500">Flujo mobile-first optimizado para uso rapido.</p>
+    </section>
+  </main>
+</template>
+
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import { useRoute } from 'vue-router'
+
+const steps = {
+  permissions: 'permissions',
+  action: 'action',
+  scan: 'scan',
+  preview: 'preview',
+  capture: 'capture',
+  processing: 'processing',
+  success: 'success',
+} as const
+
+type Step = (typeof steps)[keyof typeof steps]
+
+type Collaborator = {
+  name: string
+  id: string
+  department: string
+  role: string
+  expiresAt?: string
+}
+
+const step = ref<Step>(steps.permissions)
+const cameraGranted = ref(false)
+const geoGranted = ref(false)
+const action = ref<'entrada' | 'salida' | null>(null)
+const qrPayload = ref('')
+const qrError = ref('')
+const collaborator = ref<Collaborator | null>(null)
+const selfieDataUrl = ref('')
+const route = useRoute()
+
+const videoQr = ref<HTMLVideoElement | null>(null)
+const videoSelfie = ref<HTMLVideoElement | null>(null)
+const flash = ref(false)
+const countdown = ref(3)
+const isCountingDown = ref(false)
+let qrStream: MediaStream | null = null
+let selfieStream: MediaStream | null = null
+
+const currentTitle = computed(() => {
+  switch (step.value) {
+    case steps.permissions:
+      return 'Conceder permisos'
+    case steps.action:
+      return 'Seleccionar accion'
+    case steps.scan:
+      return 'Escanear QR'
+    case steps.preview:
+      return 'Confirmar datos'
+    case steps.capture:
+      return 'Captura facial'
+    case steps.processing:
+      return 'Procesando'
+    case steps.success:
+      return 'Registro listo'
+    default:
+      return 'KiriCheck'
+  }
+})
+
+const currentSubtitle = computed(() => {
+  switch (step.value) {
+    case steps.permissions:
+      return 'Para continuar necesitas habilitar la camara y el GPS.'
+    case steps.action:
+      return 'Selecciona la accion antes de escanear.'
+    case steps.scan:
+      return 'Alinea el QR dentro del marco.'
+    case steps.preview:
+      return 'Verifica la informacion del colaborador.'
+    case steps.capture:
+      return 'Alinea tu rostro y presiona iniciar.'
+    case steps.processing:
+      return 'Validando y registrando datos.'
+    case steps.success:
+      return 'Registro guardado con exito.'
+    default:
+      return ''
+  }
+})
+
+const sampleQr = 'df50bd8a44cb49299d8ecab3c9a657c6'
+
+async function requestCameraPermission() {
+  if (!process.client) return
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ video: true })
+    stream.getTracks().forEach((track) => track.stop())
+    cameraGranted.value = true
+  } catch (error) {
+    cameraGranted.value = false
+  }
+}
+
+async function requestGeoPermission() {
+  if (!process.client) return
+  try {
+    await new Promise<GeolocationPosition>((resolve, reject) => {
+      navigator.geolocation.getCurrentPosition(resolve, reject, {
+        enableHighAccuracy: true,
+        timeout: 10000,
+      })
+    })
+    geoGranted.value = true
+  } catch (error) {
+    geoGranted.value = false
+  }
+}
+
+function goToAction() {
+  if (cameraGranted.value && geoGranted.value) {
+    step.value = steps.action
+  }
+}
+
+async function startQrStream() {
+  if (!process.client) return
+  stopQrStream()
+  qrStream = await navigator.mediaDevices.getUserMedia({
+    video: { facingMode: { ideal: 'environment' } },
+  })
+  if (videoQr.value) {
+    videoQr.value.srcObject = qrStream
+    await videoQr.value.play()
+  }
+}
+
+function stopQrStream() {
+  qrStream?.getTracks().forEach((track) => track.stop())
+  qrStream = null
+}
+
+async function startSelfieStream() {
+  if (!process.client) return
+  stopSelfieStream()
+  selfieStream = await navigator.mediaDevices.getUserMedia({
+    video: { facingMode: { ideal: 'user' } },
+  })
+  if (videoSelfie.value) {
+    videoSelfie.value.srcObject = selfieStream
+    await videoSelfie.value.play()
+  }
+}
+
+function stopSelfieStream() {
+  selfieStream?.getTracks().forEach((track) => track.stop())
+  selfieStream = null
+}
+
+function beginScan() {
+  qrPayload.value = ''
+  qrError.value = ''
+  collaborator.value = null
+  step.value = steps.scan
+  startQrStream()
+}
+
+function backToAction() {
+  stopQrStream()
+  step.value = steps.action
+}
+
+function rescan() {
+  step.value = steps.scan
+  startQrStream()
+}
+
+async function confirmQr() {
+  qrError.value = ''
+  const code = qrPayload.value.trim()
+  if (!code) {
+    qrError.value = 'Ingresa el codigo QR.'
+    return
+  }
+  try {
+    const token = typeof route.query.token === 'string' ? route.query.token : ''
+    if (!token) {
+      qrError.value = 'Falta el token en la URL.'
+      return
+    }
+    const params = new URLSearchParams({ qr_code: code })
+    const response = await fetch(
+      `http://localhost:8000/api/employees/qr?${params.toString()}`,
+      {
+        method: 'GET',
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      },
+    )
+    if (!response.ok) {
+      qrError.value = 'No se encontro el colaborador.'
+      return
+    }
+    const payload = (await response.json()) as {
+      message?: string
+      data?: {
+        client_id?: string
+        employee_id?: string
+        phone?: string
+      }
+    }
+    const data = payload.data
+    if (!data?.employee_id) {
+      qrError.value = 'Respuesta invalida del servidor.'
+      return
+    }
+    collaborator.value = {
+      name: data.employee_id,
+      id: data.employee_id,
+      department: data.client_id ?? 'Sin cliente',
+      role: data.phone ?? 'Sin telefono',
+    }
+    stopQrStream()
+    step.value = steps.preview
+  } catch (error) {
+    qrError.value = 'Error al consultar el colaborador.'
+  }
+}
+
+function continueToCapture() {
+  step.value = steps.capture
+  startSelfieStream()
+}
+
+function backToPreview() {
+  stopSelfieStream()
+  step.value = steps.preview
+}
+
+function startCountdown() {
+  if (isCountingDown.value) return
+  isCountingDown.value = true
+  countdown.value = 3
+  const timer = window.setInterval(() => {
+    countdown.value -= 1
+    if (countdown.value <= 0) {
+      window.clearInterval(timer)
+      captureSelfie()
+    }
+  }, 1000)
+}
+
+function captureSelfie() {
+  if (!videoSelfie.value) return
+  const canvas = document.createElement('canvas')
+  canvas.width = videoSelfie.value.videoWidth
+  canvas.height = videoSelfie.value.videoHeight
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return
+  ctx.drawImage(videoSelfie.value, 0, 0, canvas.width, canvas.height)
+  selfieDataUrl.value = canvas.toDataURL('image/jpeg', 0.9)
+  flash.value = true
+  setTimeout(() => (flash.value = false), 150)
+  stopSelfieStream()
+  step.value = steps.processing
+  isCountingDown.value = false
+  setTimeout(() => {
+    step.value = steps.success
+  }, 1400)
+}
+
+function restart() {
+  action.value = null
+  collaborator.value = null
+  selfieDataUrl.value = ''
+  step.value = steps.action
+}
+</script>
