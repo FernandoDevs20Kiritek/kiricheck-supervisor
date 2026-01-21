@@ -72,6 +72,9 @@
             </div>
             <div class="absolute inset-x-8 top-1/2 h-[2px] animate-pulse bg-[#2596be]"></div>
           </div>
+          <p v-if="!qrDetectorSupported" class="text-xs text-slate-500">
+            Escaneo automatico no soportado en este navegador. Usa el campo manual.
+          </p>
           <textarea
             v-model="qrPayload"
             class="h-24 w-full resize-none rounded-2xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700"
@@ -202,6 +205,8 @@ const qrPayload = ref('')
 const qrError = ref('')
 const collaborator = ref<Collaborator | null>(null)
 const selfieDataUrl = ref('')
+const qrDetectorSupported = ref(false)
+const isQrSubmitting = ref(false)
 const route = useRoute()
 
 const videoQr = ref<HTMLVideoElement | null>(null)
@@ -211,6 +216,8 @@ const countdown = ref(3)
 const isCountingDown = ref(false)
 let qrStream: MediaStream | null = null
 let selfieStream: MediaStream | null = null
+let qrScanFrame: number | null = null
+let qrDetector: any = null
 
 const currentTitle = computed(() => {
   switch (step.value) {
@@ -297,12 +304,14 @@ async function startQrStream() {
   if (videoQr.value) {
     videoQr.value.srcObject = qrStream
     await videoQr.value.play()
+    startQrDetection()
   }
 }
 
 function stopQrStream() {
   qrStream?.getTracks().forEach((track) => track.stop())
   qrStream = null
+  stopQrDetection()
 }
 
 async function startSelfieStream() {
@@ -340,6 +349,44 @@ function rescan() {
   startQrStream()
 }
 
+function startQrDetection() {
+  if (!process.client || !videoQr.value) return
+  const detectorCtor = (window as any).BarcodeDetector
+  if (!detectorCtor) {
+    qrDetectorSupported.value = false
+    return
+  }
+  qrDetectorSupported.value = true
+  qrDetector = new detectorCtor({ formats: ['qr_code'] })
+  const scan = async () => {
+    if (!videoQr.value || isQrSubmitting.value) return
+    try {
+      const results = await qrDetector.detect(videoQr.value)
+      if (results?.length) {
+        const code = results[0]?.rawValue
+        if (code) {
+          qrPayload.value = code
+          confirmQr()
+          return
+        }
+      }
+    } catch (error) {
+      qrDetectorSupported.value = false
+      return
+    }
+    qrScanFrame = requestAnimationFrame(scan)
+  }
+  qrScanFrame = requestAnimationFrame(scan)
+}
+
+function stopQrDetection() {
+  if (qrScanFrame) {
+    cancelAnimationFrame(qrScanFrame)
+    qrScanFrame = null
+  }
+  qrDetector = null
+}
+
 async function confirmQr() {
   qrError.value = ''
   const code = qrPayload.value.trim()
@@ -347,10 +394,13 @@ async function confirmQr() {
     qrError.value = 'Ingresa el codigo QR.'
     return
   }
+  if (isQrSubmitting.value) return
+  isQrSubmitting.value = true
   try {
     const token = typeof route.query.token === 'string' ? route.query.token : ''
     if (!token) {
       qrError.value = 'Falta el token en la URL.'
+      isQrSubmitting.value = false
       return
     }
     const params = new URLSearchParams({ qr_code: code })
@@ -365,6 +415,7 @@ async function confirmQr() {
     )
     if (!response.ok) {
       qrError.value = 'No se encontro el colaborador.'
+      isQrSubmitting.value = false
       return
     }
     const payload = (await response.json()) as {
@@ -378,6 +429,7 @@ async function confirmQr() {
     const data = payload.data
     if (!data?.employee_id) {
       qrError.value = 'Respuesta invalida del servidor.'
+      isQrSubmitting.value = false
       return
     }
     collaborator.value = {
@@ -388,8 +440,10 @@ async function confirmQr() {
     }
     stopQrStream()
     step.value = steps.preview
+    isQrSubmitting.value = false
   } catch (error) {
     qrError.value = 'Error al consultar el colaborador.'
+    isQrSubmitting.value = false
   }
 }
 
