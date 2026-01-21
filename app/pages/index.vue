@@ -78,7 +78,7 @@
           <textarea
             v-model="qrPayload"
             class="h-24 w-full resize-none rounded-2xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700"
-            placeholder="Pega aqui el contenido del QR en JSON"
+            placeholder="Pega aqui el codigo del QR"
           ></textarea>
           <p v-if="qrError" class="text-xs text-rose-500">{{ qrError }}</p>
           <div class="flex gap-2">
@@ -218,6 +218,8 @@ let qrStream: MediaStream | null = null
 let selfieStream: MediaStream | null = null
 let qrScanFrame: number | null = null
 let qrDetector: any = null
+let zxingReader: any = null
+let zxingControls: { stop: () => void } | null = null
 
 const currentTitle = computed(() => {
   switch (step.value) {
@@ -304,7 +306,7 @@ async function startQrStream() {
   if (videoQr.value) {
     videoQr.value.srcObject = qrStream
     await videoQr.value.play()
-    startQrDetection()
+    await startQrDetection()
   }
 }
 
@@ -349,11 +351,27 @@ function rescan() {
   startQrStream()
 }
 
-function startQrDetection() {
+async function startQrDetection() {
   if (!process.client || !videoQr.value) return
   const detectorCtor = (window as any).BarcodeDetector
   if (!detectorCtor) {
-    qrDetectorSupported.value = false
+    try {
+      const { BrowserQRCodeReader } = await import('@zxing/browser')
+      qrDetectorSupported.value = true
+      zxingReader = new BrowserQRCodeReader()
+      zxingControls = await zxingReader.decodeFromVideoDevice(
+        undefined,
+        videoQr.value,
+        (result: any) => {
+          if (result?.text && !isQrSubmitting.value) {
+            qrPayload.value = result.text
+            confirmQr()
+          }
+        },
+      )
+    } catch (error) {
+      qrDetectorSupported.value = false
+    }
     return
   }
   qrDetectorSupported.value = true
@@ -385,6 +403,14 @@ function stopQrDetection() {
     qrScanFrame = null
   }
   qrDetector = null
+  if (zxingControls) {
+    zxingControls.stop()
+    zxingControls = null
+  }
+  if (zxingReader?.reset) {
+    zxingReader.reset()
+  }
+  zxingReader = null
 }
 
 async function confirmQr() {
