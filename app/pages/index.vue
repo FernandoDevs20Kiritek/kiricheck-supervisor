@@ -405,7 +405,7 @@ async function confirmQr() {
     }
     const params = new URLSearchParams({ qr_code: code })
     const response = await fetch(
-      `http://localhost:8000/api/employees/qr?${params.toString()}`,
+      `https://kvx77qq671.execute-api.us-west-2.amazonaws.com/dev/api/employees/qr?${params.toString()}`,
       {
         method: 'GET',
         headers: {
