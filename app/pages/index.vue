@@ -75,26 +75,7 @@
           <p v-if="!qrDetectorSupported" class="text-xs text-slate-500">
             Escaneo automatico no soportado en este navegador. Usa el campo manual.
           </p>
-          <textarea
-            v-model="qrPayload"
-            class="h-24 w-full resize-none rounded-2xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700"
-            placeholder="Pega aqui el codigo del QR"
-          ></textarea>
           <p v-if="qrError" class="text-xs text-rose-500">{{ qrError }}</p>
-          <div class="flex gap-2">
-            <button
-              class="flex-1 rounded-2xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600"
-              @click="qrPayload = sampleQr"
-            >
-              Demo QR
-            </button>
-            <button
-              class="flex-1 rounded-2xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600"
-              @click="confirmQr"
-            >
-              Validar
-            </button>
-          </div>
           <button
             class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-600"
             @click="backToAction"
@@ -269,7 +250,6 @@ const currentSubtitle = computed(() => {
   }
 })
 
-const sampleQr = 'df50bd8a44cb49299d8ecab3c9a657c6'
 
 async function requestCameraPermission() {
   if (!process.client) return
