@@ -2,7 +2,7 @@
   <main class="min-h-screen bg-[radial-gradient(circle_at_top,_#dff2f8,_#f8fbfd_60%)] px-5 py-10">
     <section class="mx-auto flex w-full max-w-md flex-col gap-6">
       <header class="space-y-2 text-center">
-        <p class="text-[11px] uppercase tracking-[0.35em] text-slate-400">KiriCheck</p>
+        <img src="/logo.png" alt="KiriCheck" class="mx-auto h-16 w-auto" />
         <h1 class="text-2xl font-semibold text-slate-900">
           {{ currentTitle }}
         </h1>
@@ -14,25 +14,25 @@
       <div class="space-y-4 rounded-3xl border border-slate-200 bg-white/80 p-5 shadow-xl shadow-slate-200/40 backdrop-blur">
         <div v-if="step === steps.permissions" class="space-y-3">
           <button
-            class="flex items-center justify-between rounded-2xl border border-slate-200 bg-white px-4 py-4 text-left text-sm font-semibold text-slate-700"
+            class="flex w-full items-center justify-between rounded-2xl border border-slate-200 bg-white px-4 py-4 text-left text-sm font-semibold text-slate-700"
             @click="requestCameraPermission"
           >
             <span>Permitir camara</span>
-            <span :class="cameraGranted ? 'text-emerald-600' : 'text-slate-400'">
+            <span :class="cameraGranted ? 'text-[#1c3cc4]' : 'text-slate-400'">
               {{ cameraGranted ? 'Concedido' : 'Pendiente' }}
             </span>
           </button>
           <button
-            class="flex items-center justify-between rounded-2xl border border-slate-200 bg-white px-4 py-4 text-left text-sm font-semibold text-slate-700"
+            class="flex w-full items-center justify-between rounded-2xl border border-slate-200 bg-white px-4 py-4 text-left text-sm font-semibold text-slate-700"
             @click="requestGeoPermission"
           >
             <span>Permitir GPS</span>
-            <span :class="geoGranted ? 'text-emerald-600' : 'text-slate-400'">
+            <span :class="geoGranted ? 'text-[#1c3cc4]' : 'text-slate-400'">
               {{ geoGranted ? 'Concedido' : 'Pendiente' }}
             </span>
           </button>
           <button
-            class="w-full rounded-2xl bg-[#2596be] px-4 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+            class="w-full rounded-2xl bg-[#1c3cc4] px-4 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
             :disabled="!cameraGranted || !geoGranted"
             @click="goToAction"
           >
@@ -43,20 +43,20 @@
         <div v-else-if="step === steps.action" class="space-y-3">
           <button
             class="w-full rounded-2xl border px-4 py-4 text-sm font-semibold"
-            :class="action === 'entrada' ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-slate-200 bg-white text-slate-700'"
+            :class="action === 'entrada' ? 'border-[#1c3cc4] bg-[#1c3cc4] text-white' : 'border-[#1c3cc4] bg-white text-[#1c3cc4]'"
             @click="action = 'entrada'"
           >
             Entrada
           </button>
           <button
             class="w-full rounded-2xl border px-4 py-4 text-sm font-semibold"
-            :class="action === 'salida' ? 'border-rose-200 bg-rose-50 text-rose-700' : 'border-slate-200 bg-white text-slate-700'"
+            :class="action === 'salida' ? 'border-[#1c3cc4] bg-[#1c3cc4] text-white' : 'border-[#1c3cc4] bg-white text-[#1c3cc4]'"
             @click="action = 'salida'"
           >
             Salida
           </button>
           <button
-            class="w-full rounded-2xl bg-[#2596be] px-4 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+            class="w-full rounded-2xl bg-[#1c3cc4] px-4 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
             :disabled="!action"
             @click="beginScan"
           >
@@ -70,7 +70,7 @@
             <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
               <div class="h-36 w-36 rounded-2xl border-2 border-white/70"></div>
             </div>
-            <div class="absolute inset-x-8 top-1/2 h-[2px] animate-pulse bg-[#2596be]"></div>
+            <div class="absolute inset-x-8 top-1/2 h-[2px] animate-pulse bg-[#1c3cc4]"></div>
           </div>
           <p v-if="!qrDetectorSupported" class="text-xs text-slate-500">
             Escaneo automatico no soportado en este navegador. Usa el campo manual.
@@ -110,6 +110,9 @@
             <p>{{ collaborator?.department }} · {{ collaborator?.role }}</p>
             <p>Accion: {{ action }}</p>
           </div>
+          <p v-if="submitError" class="text-xs text-rose-500">
+            {{ submitError }}
+          </p>
           <button
             class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-600"
             @click="rescan"
@@ -117,7 +120,7 @@
             Volver a escanear
           </button>
           <button
-            class="w-full rounded-2xl bg-[#2596be] px-4 py-3 text-sm font-semibold text-white"
+            class="w-full rounded-2xl bg-[#1c3cc4] px-4 py-3 text-sm font-semibold text-white"
             @click="continueToCapture"
           >
             Tomar foto
@@ -135,7 +138,7 @@
           <div class="flex items-center justify-between text-sm text-slate-600">
             <span>Cuenta regresiva: {{ isCountingDown ? countdown : 'lista' }}</span>
             <button
-              class="rounded-full bg-[#2596be] px-4 py-2 text-xs font-semibold text-white"
+              class="rounded-full bg-[#1c3cc4] px-4 py-2 text-xs font-semibold text-white"
               @click="startCountdown"
             >
               Iniciar
@@ -150,7 +153,7 @@
         </div>
 
         <div v-else-if="step === steps.processing" class="space-y-3 text-center">
-          <div class="mx-auto h-12 w-12 animate-spin rounded-full border-4 border-slate-200 border-t-[#2596be]"></div>
+          <div class="mx-auto h-12 w-12 animate-spin rounded-full border-4 border-slate-200 border-t-[#1c3cc4]"></div>
           <p class="text-sm text-slate-600">Procesando registro...</p>
         </div>
 
@@ -160,7 +163,7 @@
             <img v-if="selfieDataUrl" :src="selfieDataUrl" alt="Foto" class="h-28 w-full rounded-xl object-cover" />
           </div>
           <button
-            class="w-full rounded-2xl bg-[#2596be] px-4 py-3 text-sm font-semibold text-white"
+            class="w-full rounded-2xl bg-[#1c3cc4] px-4 py-3 text-sm font-semibold text-white"
             @click="restart"
           >
             Registrar otro
@@ -195,16 +198,19 @@ type Collaborator = {
   department: string
   role: string
   expiresAt?: string
+  phone?: string
 }
 
 const step = ref<Step>(steps.permissions)
 const cameraGranted = ref(false)
 const geoGranted = ref(false)
+const coords = ref<{ lat: number; lng: number } | null>(null)
 const action = ref<'entrada' | 'salida' | null>(null)
 const qrPayload = ref('')
 const qrError = ref('')
 const collaborator = ref<Collaborator | null>(null)
 const selfieDataUrl = ref('')
+const submitError = ref('')
 const qrDetectorSupported = ref(false)
 const isQrSubmitting = ref(false)
 const route = useRoute()
@@ -279,12 +285,16 @@ async function requestCameraPermission() {
 async function requestGeoPermission() {
   if (!process.client) return
   try {
-    await new Promise<GeolocationPosition>((resolve, reject) => {
+    const position = await new Promise<GeolocationPosition>((resolve, reject) => {
       navigator.geolocation.getCurrentPosition(resolve, reject, {
         enableHighAccuracy: true,
         timeout: 10000,
       })
     })
+    coords.value = {
+      lat: position.coords.latitude,
+      lng: position.coords.longitude,
+    }
     geoGranted.value = true
   } catch (error) {
     geoGranted.value = false
@@ -301,7 +311,7 @@ async function startQrStream() {
   if (!process.client) return
   stopQrStream()
   qrStream = await navigator.mediaDevices.getUserMedia({
-    video: { facingMode: { ideal: 'environment' } },
+    video: { facingMode: { ideal: 'user' } },
   })
   if (videoQr.value) {
     videoQr.value.srcObject = qrStream
@@ -463,6 +473,7 @@ async function confirmQr() {
       id: data.employee_id,
       department: data.client_id ?? 'Sin cliente',
       role: data.phone ?? 'Sin telefono',
+      phone: data.phone ?? '',
     }
     stopQrStream()
     step.value = steps.preview
@@ -510,15 +521,65 @@ function captureSelfie() {
   stopSelfieStream()
   step.value = steps.processing
   isCountingDown.value = false
-  setTimeout(() => {
-    step.value = steps.success
-  }, 1400)
+  submitRegistration()
 }
 
 function restart() {
   action.value = null
   collaborator.value = null
   selfieDataUrl.value = ''
+  submitError.value = ''
   step.value = steps.action
+}
+
+function dataUrlToBlob(dataUrl: string) {
+  const [meta, content] = dataUrl.split(',')
+  const mimeMatch = meta.match(/data:(.*);base64/)
+  const mime = mimeMatch ? mimeMatch[1] : 'image/jpeg'
+  const binary = atob(content)
+  const bytes = new Uint8Array(binary.length)
+  for (let i = 0; i < binary.length; i += 1) {
+    bytes[i] = binary.charCodeAt(i)
+  }
+  return new Blob([bytes], { type: mime })
+}
+
+async function submitRegistration() {
+  submitError.value = ''
+  if (!collaborator.value?.phone) {
+    submitError.value = 'Falta el telefono del colaborador.'
+    step.value = steps.preview
+    return
+  }
+  if (!coords.value) {
+    submitError.value = 'No se pudo obtener la ubicacion.'
+    step.value = steps.permissions
+    return
+  }
+  const imageBlob = dataUrlToBlob(selfieDataUrl.value)
+  const payload = new FormData()
+  payload.append('phone', collaborator.value.phone)
+  payload.append('longitude', String(coords.value.lng))
+  payload.append('latitude', String(coords.value.lat))
+  payload.append('action', action.value === 'salida' ? 'checkout' : 'checkin')
+  payload.append('image', imageBlob, 'evidence.jpg')
+  try {
+    const response = await fetch(
+      'https://l921625znj.execute-api.us-west-2.amazonaws.com/dev/api/ft/dynamo/checkin-location_with_action-evidence',
+      {
+        method: 'POST',
+        body: payload,
+      },
+    )
+    if (!response.ok) {
+      submitError.value = 'No se pudo registrar. Intenta de nuevo.'
+      step.value = steps.preview
+      return
+    }
+    step.value = steps.success
+  } catch (error) {
+    submitError.value = 'Error de red al registrar.'
+    step.value = steps.preview
+  }
 }
 </script>
