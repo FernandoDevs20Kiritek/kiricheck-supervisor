@@ -154,7 +154,7 @@ const currentSubtitle = computed(() => {
     case steps.preview:
       return 'Verifica la informacion del colaborador.'
     case steps.capture:
-      return 'Alinea la evidencia y presiona iniciar.'
+      return 'Alinea el rostro y presiona iniciar.'
     case steps.processing:
       return 'Validando y registrando datos.'
     case steps.success:
