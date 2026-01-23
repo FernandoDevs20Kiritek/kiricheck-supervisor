@@ -7,9 +7,9 @@
       </div>
       <div v-if="flash" class="absolute inset-0 bg-white/80"></div>
     </div>
-    <div class="flex items-center justify-end">
+    <div class="flex items-center">
       <button
-        class="rounded-full bg-[#1c3cc4] px-4 py-2 text-xs font-semibold text-white"
+        class="w-full rounded-2xl bg-[#1c3cc4] px-6 py-3 text-sm font-semibold text-white"
         @click="$emit('capture')"
       >
         Tomar foto
