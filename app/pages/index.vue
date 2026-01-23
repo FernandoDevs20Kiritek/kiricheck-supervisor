@@ -572,7 +572,12 @@ async function submitRegistration() {
       },
     )
     if (!response.ok) {
-      submitError.value = 'No se pudo registrar. Intenta de nuevo.'
+      try {
+        const errorPayload = (await response.json()) as { detail?: string }
+        submitError.value = errorPayload.detail ?? 'No se pudo registrar. Intenta de nuevo.'
+      } catch (error) {
+        submitError.value = 'No se pudo registrar. Intenta de nuevo.'
+      }
       step.value = steps.preview
       return
     }
