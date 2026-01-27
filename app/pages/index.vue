@@ -205,7 +205,7 @@ async function startQrStream() {
   if (!process.client) return
   stopQrStream()
   qrStream = await navigator.mediaDevices.getUserMedia({
-    video: { facingMode: { ideal: 'user' } },
+    video: { facingMode: { ideal: 'environment' } },
   })
   if (qrVideoRef.value) {
     qrVideoRef.value.srcObject = qrStream
@@ -363,7 +363,7 @@ async function confirmQr() {
       return
     }
     collaborator.value = {
-      name: data.employee_id,
+      name: data.name ?? data.employee_id,
       id: data.employee_id,
       department: data.client_id ?? 'Sin cliente',
       role: data.phone ?? 'Sin telefono',
