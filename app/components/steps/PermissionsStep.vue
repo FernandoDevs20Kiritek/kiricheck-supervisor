@@ -1,5 +1,8 @@
 <template>
   <div class="space-y-3">
+    <p v-if="message" class="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-600">
+      {{ message }}
+    </p>
     <button
       class="flex w-full items-center justify-between rounded-2xl border border-slate-200 bg-white px-4 py-4 text-left text-sm font-semibold text-slate-700"
       @click="$emit('request-camera')"
@@ -29,7 +32,7 @@
 </template>
 
 <script setup lang="ts">
-defineProps<{ cameraGranted: boolean; geoGranted: boolean }>()
+defineProps<{ cameraGranted: boolean; geoGranted: boolean; message: string }>()
 
 defineEmits<{
   (event: 'request-camera'): void

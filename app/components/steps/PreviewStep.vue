@@ -3,7 +3,7 @@
     <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">
       <p class="font-semibold text-slate-900">{{ collaborator?.name }}</p>
       <p>ID: {{ collaborator?.id }}</p>
-      <p>{{ collaborator?.department }} · {{ collaborator?.role }}</p>
+      <p>Teléfono: {{ collaborator?.phone || 'Sin teléfono' }}</p>
       <p>Acción: {{ action }}</p>
     </div>
     <p v-if="submitError" class="text-xs text-rose-500">
@@ -19,7 +19,7 @@
       class="w-full rounded-2xl bg-[#1c3cc4] px-4 py-3 text-sm font-semibold text-white"
       @click="$emit('continue')"
     >
-      Tomar foto
+      Confirmar
     </button>
   </div>
 </template>
@@ -30,9 +30,6 @@ import type { PropType } from 'vue'
 type Collaborator = {
   name: string
   id: string
-  department: string
-  role: string
-  expiresAt?: string
   phone?: string
 }
 

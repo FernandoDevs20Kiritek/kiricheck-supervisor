@@ -7,8 +7,9 @@
       </div>
       <div class="absolute inset-x-8 top-1/2 h-[2px] animate-pulse bg-[#1c3cc4]"></div>
     </div>
+    <p v-if="isLoading" class="text-xs font-semibold text-[#1c3cc4]">Buscando colaborador...</p>
     <p v-if="!qrDetectorSupported" class="text-xs text-slate-500">
-      Escaneo automatico no soportado en este navegador.
+      Escaneo automático no soportado en este navegador.
     </p>
     <p v-if="qrError" class="text-xs text-rose-500">{{ qrError }}</p>
     <button
@@ -25,6 +26,7 @@ defineProps<{
   setVideoRef: (el: HTMLVideoElement | null) => void
   qrError: string
   qrDetectorSupported: boolean
+  isLoading: boolean
 }>()
 
 defineEmits<{
