@@ -38,7 +38,23 @@
           :action="action"
           :submit-error="submitError"
           @rescan="rescan"
-          @continue="confirmAttendance"
+          @continue="continueToCapture"
+        />
+
+        <CaptureStep
+          v-else-if="step === steps.capture"
+          :set-video-ref="setEvidenceVideoRef"
+          :flash="flash"
+          @capture="captureSelfie"
+          @back="backToPreview"
+        />
+
+        <ProcessingStep v-else-if="step === steps.processing" />
+
+        <SuccessStep
+          v-else-if="step === steps.success"
+          :selfie-data-url="selfieDataUrl"
+          @restart="restart"
         />
       </div>
 
@@ -51,16 +67,22 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import ActionStep from '~/components/steps/ActionStep.vue'
+import CaptureStep from '~/components/steps/CaptureStep.vue'
 import PermissionsStep from '~/components/steps/PermissionsStep.vue'
 import PreviewStep from '~/components/steps/PreviewStep.vue'
+import ProcessingStep from '~/components/steps/ProcessingStep.vue'
 import ScanStep from '~/components/steps/ScanStep.vue'
 import StepHeader from '~/components/StepHeader.vue'
+import SuccessStep from '~/components/steps/SuccessStep.vue'
 
 const steps = {
   permissions: 'permissions',
   action: 'action',
   scan: 'scan',
   preview: 'preview',
+  capture: 'capture',
+  processing: 'processing',
+  success: 'success',
 } as const
 
 type Step = (typeof steps)[keyof typeof steps]
@@ -81,6 +103,7 @@ const action = ref<'entrada' | 'salida' | null>(null)
 const qrPayload = ref('')
 const qrError = ref('')
 const collaborator = ref<Collaborator | null>(null)
+const selfieDataUrl = ref('')
 const submitError = ref('')
 const qrDetectorSupported = ref(false)
 const isQrSubmitting = ref(false)
@@ -90,14 +113,20 @@ const route = useRoute()
 const apiBaseUrl = 'https://kvx77qq671.execute-api.us-west-2.amazonaws.com/dev'
 
 const qrVideoRef = ref<HTMLVideoElement | null>(null)
+const evidenceVideoRef = ref<HTMLVideoElement | null>(null)
 const setQrVideoRef = (el: HTMLVideoElement | null) => {
   qrVideoRef.value = el
 }
+const setEvidenceVideoRef = (el: HTMLVideoElement | null) => {
+  evidenceVideoRef.value = el
+}
 let qrStream: MediaStream | null = null
+let selfieStream: MediaStream | null = null
 let qrScanFrame: number | null = null
 let qrDetector: any = null
 let zxingReader: any = null
 let zxingControls: { stop: () => void } | null = null
+const flash = ref(false)
 
 const canProceed = computed(() => cameraGranted.value && geoGranted.value && !tokenError.value)
 
@@ -122,6 +151,12 @@ const currentTitle = computed(() => {
       return 'Escanear QR'
     case steps.preview:
       return 'Confirmar datos'
+    case steps.capture:
+      return 'Captura facial'
+    case steps.processing:
+      return 'Procesando'
+    case steps.success:
+      return 'Registro listo'
     default:
       return 'KiriCheck'
   }
@@ -137,6 +172,12 @@ const currentSubtitle = computed(() => {
       return 'Alinea el QR dentro del marco.'
     case steps.preview:
       return 'Verifica la información del colaborador.'
+    case steps.capture:
+      return 'Alinea el rostro y presiona iniciar.'
+    case steps.processing:
+      return 'Validando y registrando datos.'
+    case steps.success:
+      return 'Registro guardado con éxito.'
     default:
       return ''
   }
@@ -209,6 +250,29 @@ function stopQrStream() {
   qrStream?.getTracks().forEach((track) => track.stop())
   qrStream = null
   stopQrDetection()
+}
+
+async function startSelfieStream() {
+  if (!process.client) return
+  stopSelfieStream()
+  try {
+    selfieStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: 'environment' } },
+    })
+  } catch (error) {
+    submitError.value = 'No se pudo acceder a la cámara.'
+    step.value = steps.preview
+    return
+  }
+  if (evidenceVideoRef.value) {
+    evidenceVideoRef.value.srcObject = selfieStream
+    await evidenceVideoRef.value.play()
+  }
+}
+
+function stopSelfieStream() {
+  selfieStream?.getTracks().forEach((track) => track.stop())
+  selfieStream = null
 }
 
 function beginScan() {
@@ -366,7 +430,98 @@ async function confirmQr() {
   }
 }
 
-function confirmAttendance() {
-  submitError.value = 'Registro pendiente de integración.'
+function continueToCapture() {
+  step.value = steps.capture
+  startSelfieStream()
+}
+
+function backToPreview() {
+  stopSelfieStream()
+  step.value = steps.preview
+}
+
+function captureSelfie() {
+  if (!evidenceVideoRef.value) return
+  const canvas = document.createElement('canvas')
+  canvas.width = evidenceVideoRef.value.videoWidth
+  canvas.height = evidenceVideoRef.value.videoHeight
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return
+  ctx.drawImage(evidenceVideoRef.value, 0, 0, canvas.width, canvas.height)
+  selfieDataUrl.value = canvas.toDataURL('image/jpeg', 0.9)
+  flash.value = true
+  setTimeout(() => (flash.value = false), 150)
+  stopSelfieStream()
+  step.value = steps.processing
+  submitRegistration()
+}
+
+function restart() {
+  action.value = null
+  collaborator.value = null
+  selfieDataUrl.value = ''
+  submitError.value = ''
+  step.value = steps.action
+}
+
+function dataUrlToBlob(dataUrl: string) {
+  const commaIndex = dataUrl.indexOf(',')
+  if (commaIndex === -1) {
+    return new Blob([], { type: 'image/jpeg' })
+  }
+  const meta = dataUrl.slice(0, commaIndex)
+  const content = dataUrl.slice(commaIndex + 1)
+  const mimeMatch = meta.match(/data:(.*);base64/)
+  const mime = mimeMatch?.[1] ?? 'image/jpeg'
+  const binary = atob(content)
+  const bytes = new Uint8Array(binary.length)
+  for (let i = 0; i < binary.length; i += 1) {
+    bytes[i] = binary.charCodeAt(i)
+  }
+  return new Blob([bytes], { type: mime })
+}
+
+async function submitRegistration() {
+  submitError.value = ''
+  if (!collaborator.value?.phone) {
+    submitError.value = 'Falta el teléfono del colaborador.'
+    step.value = steps.preview
+    return
+  }
+  if (!coords.value) {
+    submitError.value = 'No se pudo obtener la ubicación.'
+    step.value = steps.permissions
+    return
+  }
+  const imageBlob = dataUrlToBlob(selfieDataUrl.value)
+  const payload = new FormData()
+  payload.append('phone', collaborator.value.phone)
+  payload.append('longitude', String(coords.value.lng))
+  payload.append('latitude', String(coords.value.lat))
+  payload.append('action', action.value === 'salida' ? 'checkout' : 'checkin')
+  payload.append('image', imageBlob, 'evidence.jpg')
+  try {
+    const response = await fetch(
+      'https://l921625znj.execute-api.us-west-2.amazonaws.com/dev/api/ft/dynamo/checkin-location_with_action-evidence',
+      {
+        method: 'POST',
+        body: payload,
+      },
+    )
+    if (!response.ok) {
+      try {
+        const errorPayload = (await response.json()) as { detail?: string }
+        submitError.value = errorPayload.detail ?? 'No se pudo registrar. Intenta de nuevo.'
+      } catch (error) {
+        submitError.value = 'No se pudo registrar. Intenta de nuevo.'
+      }
+      step.value = steps.preview
+      return
+    }
+    step.value = steps.success
+  } catch (error) {
+    submitError.value = 'Error de red al registrar.'
+    step.value = steps.preview
+  }
 }
 </script>
