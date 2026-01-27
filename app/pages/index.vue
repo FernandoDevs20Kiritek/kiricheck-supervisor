@@ -29,9 +29,9 @@
           :qr-error="qrError"
           :qr-detector-supported="qrDetectorSupported"
           :is-loading="isQrSubmitting"
-          :manual-value="manualQr"
-          @manual-change="manualQr = $event"
-          @manual-submit="confirmQr"
+          :manual-value="manualPhone"
+          @manual-change="manualPhone = $event"
+          @manual-submit="confirmPhoneManual"
           @back="backToAction"
         />
 
@@ -104,7 +104,7 @@ const geoError = ref('')
 const coords = ref<{ lat: number; lng: number } | null>(null)
 const action = ref<'entrada' | 'salida' | null>(null)
 const qrPayload = ref('')
-const manualQr = ref('')
+const manualPhone = ref('')
 const qrError = ref('')
 const collaborator = ref<Collaborator | null>(null)
 const selfieDataUrl = ref('')
@@ -112,6 +112,7 @@ const submitError = ref('')
 const qrDetectorSupported = ref(false)
 const isQrSubmitting = ref(false)
 const tokenError = ref('')
+const isTokenValidating = ref(false)
 const token = ref('')
 const route = useRoute()
 const apiBaseUrl = 'https://kvx77qq671.execute-api.us-west-2.amazonaws.com/dev'
@@ -194,6 +195,7 @@ onMounted(() => {
   if (!token.value) {
     tokenError.value = 'Enlace expirado o inválido.'
   }
+  validateToken()
   requestCameraPermission()
   requestGeoPermission()
 })
@@ -282,7 +284,7 @@ function stopSelfieStream() {
 function beginScan() {
   if (!canProceed.value) return
   qrPayload.value = ''
-  manualQr.value = ''
+  manualPhone.value = ''
   qrError.value = ''
   collaborator.value = null
   step.value = steps.scan
@@ -434,6 +436,44 @@ async function confirmQr(inputCode?: string) {
     qrError.value = 'Error al consultar el colaborador.'
     isQrSubmitting.value = false
   }
+}
+
+async function validateToken() {
+  if (!token.value) return
+  if (isTokenValidating.value) return
+  isTokenValidating.value = true
+  try {
+    const params = new URLSearchParams({ qr_code: 'token_check' })
+    const response = await fetch(`${apiBaseUrl}/api/employees/qr?${params.toString()}`, {
+      method: 'GET',
+      headers: {
+        Authorization: `Bearer ${token.value}`,
+      },
+    })
+    if (response.status === 401 || response.status === 403) {
+      tokenError.value = 'Enlace expirado o inválido.'
+    }
+  } catch (error) {
+    // no-op: fall back to validation on real request
+  } finally {
+    isTokenValidating.value = false
+  }
+}
+
+function confirmPhoneManual(inputPhone: string) {
+  const phone = inputPhone.trim()
+  if (!phone) {
+    qrError.value = 'Ingresa el teléfono para continuar.'
+    return
+  }
+  qrError.value = ''
+  stopQrStream()
+  collaborator.value = {
+    name: 'Sin nombre',
+    id: 'Sin ID',
+    phone,
+  }
+  step.value = steps.preview
 }
 
 function continueToCapture() {
