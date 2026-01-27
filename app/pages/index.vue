@@ -481,6 +481,30 @@ function dataUrlToBlob(dataUrl: string) {
   return new Blob([bytes], { type: mime })
 }
 
+const submitErrorMap: Record<string, string> = {
+  'La imagen está vacía.': 'No se detectó la foto. Intenta de nuevo.',
+  'La evidencia debe ser una imagen.': 'La evidencia debe ser una imagen válida.',
+  'Acción inválida: usa entrada/checkin o salida/checkout':
+    'Acción inválida. Selecciona Entrada o Salida e intenta de nuevo.',
+  'No tienes un turno válido para registrarte hoy.':
+    'No tienes un turno válido para registrarte hoy.',
+  'Colaborador no activo. No puede registrar check-in.':
+    'Colaborador no activo. No puede registrar check-in.',
+  'Invalid location': 'Ubicación inválida. Activa el GPS e intenta de nuevo, verificando que estes dentro del área permitida.',
+  'Error en el registro de coordenadas, favor de contactar a soporte':
+    'No pudimos validar la ubicación. Contacta a soporte.',
+  'Colaborador activo pero hizo check-in hace menos de 2 minutos':
+    'Check-in ya registrado recientemente. Espera 2 minutos e intenta de nuevo.',
+  'Colaborador activo pero hizo check-out hace menos de 2 minutos':
+    'Check-out ya registrado recientemente. Espera 2 minutos e intenta de nuevo.',
+}
+
+function getFriendlySubmitError(detail?: string) {
+  if (!detail) return 'No se pudo registrar. Intenta de nuevo.'
+  const normalized = detail.trim()
+  return submitErrorMap[normalized] ?? 'No se pudo registrar. Intenta de nuevo.'
+}
+
 async function submitRegistration() {
   submitError.value = ''
   if (!collaborator.value?.phone) {
@@ -511,7 +535,7 @@ async function submitRegistration() {
     if (!response.ok) {
       try {
         const errorPayload = (await response.json()) as { detail?: string }
-        submitError.value = errorPayload.detail ?? 'No se pudo registrar. Intenta de nuevo.'
+        submitError.value = getFriendlySubmitError(errorPayload.detail)
       } catch (error) {
         submitError.value = 'No se pudo registrar. Intenta de nuevo.'
       }
