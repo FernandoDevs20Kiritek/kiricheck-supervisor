@@ -12,6 +12,22 @@
       Escaneo automático no soportado en este navegador.
     </p>
     <p v-if="qrError" class="text-xs text-rose-500">{{ qrError }}</p>
+    <div class="space-y-2 rounded-2xl border border-slate-200 bg-white p-3">
+      <p class="text-xs text-slate-500">Si no se puede escanear, ingresa el código manualmente.</p>
+      <input
+        class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-700 outline-none focus:border-[#1c3cc4]"
+        placeholder="Código del QR"
+        :value="manualValue"
+        @input="$emit('manual-change', ($event.target as HTMLInputElement).value)"
+      />
+      <button
+        class="w-full rounded-xl bg-[#1c3cc4] px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+        :disabled="!manualValue || isLoading"
+        @click="$emit('manual-submit', manualValue)"
+      >
+        Buscar
+      </button>
+    </div>
     <button
       class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-600"
       @click="$emit('back')"
@@ -27,9 +43,12 @@ defineProps<{
   qrError: string
   qrDetectorSupported: boolean
   isLoading: boolean
+  manualValue: string
 }>()
 
 defineEmits<{
   (event: 'back'): void
+  (event: 'manual-change', value: string): void
+  (event: 'manual-submit', value: string): void
 }>()
 </script>

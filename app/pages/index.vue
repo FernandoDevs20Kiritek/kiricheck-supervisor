@@ -29,6 +29,9 @@
           :qr-error="qrError"
           :qr-detector-supported="qrDetectorSupported"
           :is-loading="isQrSubmitting"
+          :manual-value="manualQr"
+          @manual-change="manualQr = $event"
+          @manual-submit="confirmQr"
           @back="backToAction"
         />
 
@@ -101,6 +104,7 @@ const geoError = ref('')
 const coords = ref<{ lat: number; lng: number } | null>(null)
 const action = ref<'entrada' | 'salida' | null>(null)
 const qrPayload = ref('')
+const manualQr = ref('')
 const qrError = ref('')
 const collaborator = ref<Collaborator | null>(null)
 const selfieDataUrl = ref('')
@@ -195,7 +199,7 @@ onMounted(() => {
 })
 
 async function requestCameraPermission() {
-  if (!process.client) return
+  if (!import.meta.client) return
   try {
     const stream = await navigator.mediaDevices.getUserMedia({ video: true })
     stream.getTracks().forEach((track) => track.stop())
@@ -208,7 +212,7 @@ async function requestCameraPermission() {
 }
 
 async function requestGeoPermission() {
-  if (!process.client) return
+  if (!import.meta.client) return
   try {
     const position = await new Promise<GeolocationPosition>((resolve, reject) => {
       navigator.geolocation.getCurrentPosition(resolve, reject, {
@@ -229,7 +233,7 @@ async function requestGeoPermission() {
 }
 
 async function startQrStream() {
-  if (!process.client) return
+  if (!import.meta.client) return
   stopQrStream()
   try {
     qrStream = await navigator.mediaDevices.getUserMedia({
@@ -253,7 +257,7 @@ function stopQrStream() {
 }
 
 async function startSelfieStream() {
-  if (!process.client) return
+  if (!import.meta.client) return
   stopSelfieStream()
   try {
     selfieStream = await navigator.mediaDevices.getUserMedia({
@@ -278,6 +282,7 @@ function stopSelfieStream() {
 function beginScan() {
   if (!canProceed.value) return
   qrPayload.value = ''
+  manualQr.value = ''
   qrError.value = ''
   collaborator.value = null
   step.value = steps.scan
@@ -301,7 +306,7 @@ function rescan() {
 }
 
 async function startQrDetection() {
-  if (!process.client || !qrVideoRef.value) return
+  if (!import.meta.client || !qrVideoRef.value) return
   const detectorCtor = (window as any).BarcodeDetector
   if (!detectorCtor) {
     try {
@@ -362,13 +367,14 @@ function stopQrDetection() {
   zxingReader = null
 }
 
-async function confirmQr() {
+async function confirmQr(inputCode?: string) {
   qrError.value = ''
-  const code = qrPayload.value.trim()
+  const code = (inputCode ?? qrPayload.value).trim()
   if (!code) {
     qrError.value = 'Ingresa el código QR.'
     return
   }
+  qrPayload.value = code
   if (tokenError.value) {
     qrError.value = tokenError.value
     return
